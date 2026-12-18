@@ -1,4 +1,25 @@
 import { CapabilityCard } from './CapabilityCard.js';
+import { useApiData } from '../hooks/useApiData.js';
+
+type Activity = { type: string; minutes: number; points: number };
+
 export default function Activities() {
-  return <CapabilityCard title="Activities" description="Track student activity minutes and points." />;
+  const { data, error, loading } = useApiData<{ activities: Activity[] }>('/api/activities');
+  const activities = data?.activities ?? [];
+  return (
+    <CapabilityCard
+      title="Activities"
+      description="Track student activity minutes and points."
+      loading={loading}
+      error={error}
+      emptyText="No activities found."
+      empty={activities.length === 0}
+    >
+      <ul>
+        {activities.map((activity, index) => (
+          <li key={index}>{activity.type} - {activity.minutes} minutes ({activity.points} points)</li>
+        ))}
+      </ul>
+    </CapabilityCard>
+  );
 }
