@@ -1,11 +1,30 @@
 import { CapabilityCard } from './CapabilityCard.js';
-import { useApiData } from '../hooks/useApiData.js';
+import { useEffect, useState } from 'react';
+import { getJson } from '../api/client.js';
 
 type Team = { name: string; members: string[] };
 
 export default function Teams() {
-  const { data, error, loading } = useApiData<{ teams: Team[] }>('/api/teams');
-  const teams = data?.teams ?? [];
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    getJson<{ teams: Team[] }>('/api/teams')
+      .then((data) => {
+        if (active) setTeams(data.teams);
+      })
+      .catch((requestError: unknown) => {
+        if (active) setError(requestError instanceof Error ? requestError.message : 'Request failed');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   return (
     <CapabilityCard
       title="Teams"

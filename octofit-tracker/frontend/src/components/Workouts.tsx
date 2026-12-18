@@ -1,13 +1,30 @@
 import { CapabilityCard } from './CapabilityCard.js';
-import { useApiData } from '../hooks/useApiData.js';
+import { useEffect, useState } from 'react';
+import { getJson } from '../api/client.js';
 
 type WorkoutSuggestion = { title: string; reason: string };
 
 export default function Workouts() {
-  const { data, error, loading } = useApiData<{ suggestions: WorkoutSuggestion[] }>(
-    '/api/workouts/suggestions/mona%40example.com',
-  );
-  const suggestions = data?.suggestions ?? [];
+  const [suggestions, setSuggestions] = useState<WorkoutSuggestion[]>([]);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    getJson<{ suggestions: WorkoutSuggestion[] }>('/api/workouts/suggestions/mona%40example.com')
+      .then((data) => {
+        if (active) setSuggestions(data.suggestions);
+      })
+      .catch((requestError: unknown) => {
+        if (active) setError(requestError instanceof Error ? requestError.message : 'Request failed');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   return (
     <CapabilityCard
       title="Workout suggestions"
